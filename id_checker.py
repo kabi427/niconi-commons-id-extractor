@@ -35,6 +35,9 @@ td {{ overflow-wrap: anywhere; }}
 th, .id, .status {{ white-space: nowrap; }}
 img {{ display: block; width: 160px; height: 90px; object-fit: contain; }}
 ul {{ margin: 0; padding-left: 1.2rem; max-height: 8rem; overflow: auto; }}
+.actions {{ position: sticky; top: 0; padding: .6rem 0; background: Canvas; }}
+button {{ font: inherit; padding: .4rem 1rem; }}
+input {{ width: 1.2rem; height: 1.2rem; }}
 .status {{ font-weight: bold; }}
 .found {{ color: light-dark(#17713a, #6fd692); }}
 .missing {{ color: light-dark(#b3261e, #ff9b93); }}
@@ -45,13 +48,47 @@ ul {{ margin: 0; padding-left: 1.2rem; max-height: 8rem; overflow: auto; }}
 <h1>ID確認結果</h1>
 <p>{summary}</p>
 <p>タイトル・サムネイルと抽出元を見比べて、意図した素材か確認してください。</p>
+<p>使用していないものはチェックを外すと、コピーの対象外になります。</p>
+<p class="actions"><button type="button" id="copy"></button>
+<span id="message" role="status"></span></p>
 <table>
-<thead><tr><th>サムネイル</th><th>ID</th><th>タイトル</th><th>抽出元</th>
+<thead><tr><th><input type="checkbox" id="all" autocomplete="off"
+aria-label="すべて選択"></th><th>サムネイル</th><th>ID</th><th>タイトル</th><th>抽出元</th>
 <th>状態</th></tr></thead>
 <tbody>
 {rows}
 </tbody>
 </table>
+<script>
+const all = document.getElementById("all");
+const copy = document.getElementById("copy");
+const message = document.getElementById("message");
+const items = [...document.querySelectorAll("tbody input")];
+const selected = () => items.filter(item => item.checked);
+function update() {{
+  const count = selected().length;
+  copy.textContent = `選択した${{count}}件のIDをコピー`;
+  copy.disabled = count === 0;
+  all.checked = count === items.length;
+  all.indeterminate = count > 0 && count < items.length;
+  message.textContent = "";
+}}
+all.addEventListener("change", () => {{
+  items.forEach(item => {{ item.checked = all.checked; }});
+  update();
+}});
+items.forEach(item => item.addEventListener("change", update));
+copy.addEventListener("click", async () => {{
+  const ids = selected().map(item => item.value);
+  try {{
+    await navigator.clipboard.writeText(ids.join("\\n"));
+    message.textContent = `${{ids.length}}件コピーしました`;
+  }} catch {{
+    message.textContent = "コピーできませんでした";
+  }}
+}});
+update();
+</script>
 </body>
 </html>
 """
@@ -104,8 +141,11 @@ def build_row(work_id, sources, work):
         if image else "-"
     )
     items = "".join(f"<li>{html.escape(source)}</li>" for source in sources)
+    checked = " checked" if status == FOUND else ""
     return (
-        f"<tr><td>{thumbnail}</td>"
+        f'<tr><td><input type="checkbox" value="{work_id}" autocomplete="off" '
+        f'aria-label="{work_id}を選択"{checked}></td>'
+        f"<td>{thumbnail}</td>"
         f'<td class="id"><a href="{WORK_URL.format(work_id)}" '
         f'target="_blank" rel="noopener">{work_id}</a></td>'
         f"<td>{html.escape(title) or '-'}</td>"
