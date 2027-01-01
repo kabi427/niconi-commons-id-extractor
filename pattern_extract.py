@@ -1,12 +1,44 @@
 """AviUtl2のaup2ファイルからニコニコのID(nc / im / sm + 数字)を抽出する。"""
+import ntpath
 import re
 import sys
 import tkinter as tk
 from tkinter import filedialog
 
+from id_checker import show_check_page
+
+# 「nc数字」「im数字」「sm数字」にマッチする正規表現(数字は半角のみ)
+# 前後が英数字の場合は別の単語の一部とみなして除外(「_」「-」「.」等の区切りは可)
+ID_PATTERN = re.compile(
+    r'(?<![A-Za-z0-9])(?:nc|im|sm)[0-9]+(?![A-Za-z0-9])'
+)
+# 「ファイル=C:\...」や「ファイル=\\server\...」のようなパスの行
+PATH_LINE_PATTERN = re.compile(r'[^=]*=(?:[A-Za-z]:[\\/]|\\\\)')
+
+
+def find_ids(content):
+    """IDを抽出し、{ID: 抽出元のリスト} を接頭辞・数値の順で返す。
+
+    抽出元はファイル名とし、ファイル名以外から拾ったIDは行の内容とする。
+    """
+    id_sources = {}
+    for line in content.splitlines():
+        file_name = ""
+        if PATH_LINE_PATTERN.match(line):
+            file_name = ntpath.basename(line)
+        ids_in_name = ID_PATTERN.findall(file_name)
+        for work_id in ID_PATTERN.findall(line):
+            source = file_name if work_id in ids_in_name else line.strip()
+            sources = id_sources.setdefault(work_id, [])
+            if source not in sources:
+                sources.append(source)
+    return dict(sorted(
+        id_sources.items(), key=lambda item: (item[0][:2], int(item[0][2:]))
+    ))
+
 
 def extract_patterns():
-    """選択されたaup2ファイルからIDを抽出し、重複を除いて表示する。"""
+    """選択されたaup2ファイルからIDを抽出し、一覧と確認ページを表示する。"""
     # Tkinterのルートウィンドウを非表示に設定
     root = tk.Tk()
     root.withdraw()
@@ -34,20 +66,16 @@ def extract_patterns():
     except (OSError, UnicodeDecodeError) as e:
         sys.exit(f"エラーが発生しました: {e}")
 
-    # 「nc数字」「im数字」「sm数字」にマッチする正規表現(数字は半角のみ)
-    # 前後が英数字の場合は別の単語の一部とみなして除外(「_」「-」「.」等の区切りは可)
-    pattern = r'(?<![A-Za-z0-9])(?:nc|im|sm)[0-9]+(?![A-Za-z0-9])'
-
-    # すべてのパターンを抽出
-    matches = re.findall(pattern, content)
-
-    # set型に変換して重複を除外し、接頭辞・数値の順でソート
-    unique_matches = sorted(set(matches), key=lambda m: (m[:2], int(m[2:])))
+    id_sources = find_ids(content)
 
     # 結果を表示
-    if unique_matches:
+    if id_sources:
         print("\n--- 抽出結果 ---")
-        print("\n".join(unique_matches))
+        print("\n".join(id_sources))
+        try:
+            show_check_page(id_sources)
+        except OSError as e:
+            sys.exit(f"確認ページを作成できませんでした: {e}")
     else:
         print("該当するパターンは見つかりませんでした。")
 
