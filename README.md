@@ -22,6 +22,17 @@ python pattern_extract.py
 重複を除いた ID が、種類・番号の順で表示されます。
 続けて各 ID をニコニ・コモンズに照会し、確認ページをブラウザーで開きます(インターネット接続が必要です)。
 
+### EXE 版の作成
+
+[PyInstaller](https://pyinstaller.org/) で、Python なしで動く EXE を作成できます。
+
+```powershell
+pip install pyinstaller
+pyinstaller --onefile --name niconi-commons-id-extractor pattern_extract.py
+```
+
+`dist\niconi-commons-id-extractor.exe` が作成されます。ダブルクリックで起動し、終了時は Enter キーを押してください。
+
 ### 例
 
 入力ファイル(抜粋):

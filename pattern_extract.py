@@ -1,4 +1,5 @@
 """AviUtl2のaup2ファイルからニコニコのID(nc / im / sm + 数字)を抽出する。"""
+import atexit
 import ntpath
 import re
 import sys
@@ -81,4 +82,7 @@ def extract_patterns():
 
 
 if __name__ == "__main__":
+    if getattr(sys, "frozen", False):
+        # EXE版は終了時に画面が閉じるため、結果を読めるよう入力を待つ
+        atexit.register(input, "\nEnterキーを押すと終了します。")
     extract_patterns()
