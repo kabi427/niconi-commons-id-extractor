@@ -1,4 +1,4 @@
-"""テキストファイルからニコニコの素材ID(nc数字 / im数字)を抽出する。"""
+"""AviUtl2のaup2ファイルからニコニコのID(nc / im / sm + 数字)を抽出する。"""
 import re
 import sys
 import tkinter as tk
@@ -6,15 +6,15 @@ from tkinter import filedialog
 
 
 def extract_patterns():
-    """選択されたファイルから素材IDを抽出し、重複を除いて表示する。"""
+    """選択されたaup2ファイルからIDを抽出し、重複を除いて表示する。"""
     # Tkinterのルートウィンドウを非表示に設定
     root = tk.Tk()
     root.withdraw()
 
     # ファイル選択ダイアログを表示
     file_path = filedialog.askopenfilename(
-        title="ファイルを選択してください",
-        filetypes=[("All files", "*.*")]
+        title="aup2ファイルを選択してください",
+        filetypes=[("AviUtl2 プロジェクト", "*.aup2")]
     )
     root.destroy()
 
@@ -34,9 +34,9 @@ def extract_patterns():
     except (OSError, UnicodeDecodeError) as e:
         sys.exit(f"エラーが発生しました: {e}")
 
-    # 「nc数字」または「im数字」にマッチする正規表現(数字は半角のみ)
-    # 直前が英数字の場合は別の単語の一部とみなして除外(「_」「-」「.」等の区切りは可)
-    pattern = r'(?<![A-Za-z0-9])(?:nc|im)[0-9]+'
+    # 「nc数字」「im数字」「sm数字」にマッチする正規表現(数字は半角のみ)
+    # 前後が英数字の場合は別の単語の一部とみなして除外(「_」「-」「.」等の区切りは可)
+    pattern = r'(?<![A-Za-z0-9])(?:nc|im|sm)[0-9]+(?![A-Za-z0-9])'
 
     # すべてのパターンを抽出
     matches = re.findall(pattern, content)
